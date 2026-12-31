@@ -31,6 +31,8 @@ pub mod test_needs;
 pub mod analysis;
 pub mod baseline;
 pub mod call;
+/// The recorder's program, whole: what a binary's `main` runs.
+pub mod cli;
 pub mod guard;
 pub mod lock;
 pub mod needed;

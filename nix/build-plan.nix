@@ -145,7 +145,7 @@ let
       inherit buildInputs;
       nativeBuildInputs = nativeBuildInputs ++ [ recorder ];
       buildPhase = ''
-        cargo-nix-plans record --root "$PWD" --out "$TMPDIR/plan.json" --keep "$TMPDIR/recording" -- \
+        ${lib.getExe recorder} record --root "$PWD" --out "$TMPDIR/plan.json" --keep "$TMPDIR/recording" -- \
           ${cargoRun command cargoArgs} --message-format json-render-diagnostics > "$TMPDIR/cargo-build.json"
       '';
       installPhase = "mkdir -p $out; cp $TMPDIR/plan.json $TMPDIR/cargo-build.json $out/";
@@ -163,7 +163,7 @@ let
       nativeBuildInputs = nativeBuildInputs ++ [ recorder ];
       buildPhase = lib.concatMapStrings (p: ''
         mkdir -p "$TMPDIR/out/${p.name}"
-        cargo-nix-plans record --root "$PWD" --out "$TMPDIR/out/${p.name}/plan.json" \
+        ${lib.getExe recorder} record --root "$PWD" --out "$TMPDIR/out/${p.name}/plan.json" \
           --keep "$TMPDIR/recording-${p.name}" --reuse "$TMPDIR/reuse" -- \
           ${cargoRun p.command p.cargoArgs} --message-format json-render-diagnostics > "$TMPDIR/out/${p.name}/cargo-build.json"
       '') plans;
@@ -206,7 +206,7 @@ let
   validate = { name, crates, cargoArgs, plan, command ? "build" }:
     let graph = unitGraph { inherit name crates cargoArgs command; };
     in pkgs.runCommand "${name}-plan-validated" { nativeBuildInputs = [ recorder ]; passthru.unitGraph = graph; } ''
-      cargo-nix-plans validate --plan ${plan} --unit-graph ${graph}/unit-graph.json
+      ${lib.getExe recorder} validate --plan ${plan} --unit-graph ${graph}/unit-graph.json
       mkdir -p $out; cp ${graph}/unit-graph.json $out/
     '';
 
@@ -743,7 +743,7 @@ let
         };
       } ''
         mkdir -p $out
-        cargo-nix-plans tests ${testInput} > $out/results.json 2> $out/report
+        ${lib.getExe recorder} tests ${testInput} > $out/results.json 2> $out/report
       '';
       found = pkgs.runCommand "analysis-${name}" {
         nativeBuildInputs = [ recorder ];
@@ -757,7 +757,7 @@ let
         };
       } ''
         mkdir -p $out
-        cargo-nix-plans analyse ${input} > $out/findings.json 2> $out/report || touch $out/found
+        ${lib.getExe recorder} analyse ${input} > $out/findings.json 2> $out/report || touch $out/found
       '';
       verdict = pkgs.runCommand "analysis-${name}-verdict" { } ''
         if [ -e ${found}/found ]; then cat ${found}/report >&2; exit 1; fi
